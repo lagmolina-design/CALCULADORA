@@ -1,5 +1,6 @@
-
+```ini
 [app]
+
 title = Calculadora
 
 package.name = calculadora
@@ -19,17 +20,22 @@ fullscreen = 0
 android.api = 35
 android.minapi = 23
 android.ndk = 27c
+
 android.archs = arm64-v8a, armeabi-v7a
+
 android.accept_sdk_license = True
+
 android.release_artifact = apk
 android.debug_artifact = apk
 
-# Evitar actualizaciones automaticas del SDK
-android.skip_update = True
+# SDK
+android.skip_update = False
 
 # Excluir archivos innecesarios
 source.exclude_dirs = .git,.github,.venv,venv,bin,.buildozer
 
 [buildozer]
+
 log_level = 2
 warn_on_root = 1
+```
