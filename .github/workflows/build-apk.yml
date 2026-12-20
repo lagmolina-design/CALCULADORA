@@ -18,21 +18,88 @@ jobs:
       - name: Descargar repositorio
         uses: actions/checkout@v4
 
-      - name: Preparar dependencias
+      - name: Preparar Java
+        uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: '17'
+
+      - name: Preparar Android SDK
+        uses: android-actions/setup-android@v3
+
+      - name: Instalar herramientas Android estables
+        run: |
+          sdkmanager --install \
+            "platform-tools" \
+            "platforms;android-35" \
+            "build-tools;35.0.0"
+
+          sdkmanager --licenses
+
+          echo "ANDROID_HOME=$ANDROID_HOME"
+          ls "$ANDROID_HOME/build-tools/35.0.0"
+
+          test -x "$ANDROID_HOME/build-tools/35.0.0/aidl"
+
+      - name: Preparar dependencias Linux
         run: |
           sudo apt-get update
-          sudo apt-get install -y git zip unzip openjdk-17-jdk python3-pip \
-            autoconf libtool pkg-config zlib1g-dev libncurses5-dev \
-            libncursesw5-dev libtinfo5 cmake libffi-dev libssl-dev
+          sudo apt-get install -y \
+            git zip unzip \
+            python3-pip python3-venv \
+            autoconf automake libtool libltdl-dev \
+            pkg-config zlib1g-dev \
+            libncurses5-dev libncursesw5-dev \
+            libtinfo5 cmake libffi-dev libssl-dev \
+            gettext
 
-      - name: Instalar Buildozer
+      - name: Configurar Buildozer
         run: |
           python3 -m pip install --user --upgrade pip
-          python3 -m pip install --user buildozer cython==0.29.36
+          python3 -m pip install --user \
+            buildozer cython==0.29.36
+
           echo "$HOME/.local/bin" >> "$GITHUB_PATH"
 
+      - name: Configurar ruta del SDK
+        run: |
+          python3 - <<'PY'
+          import os
+          from pathlib import Path
+
+          path = Path("buildozer.spec")
+          content = path.read_text()
+
+          sdk = os.environ["ANDROID_HOME"]
+
+          if "android.sdk_path =" in content:
+              import re
+              content = re.sub(
+                  r"^android\.sdk_path\s*=.*$",
+                  "android.sdk_path = " + sdk,
+                  content,
+                  flags=re.MULTILINE
+              )
+          else:
+              content = content.replace(
+                  "android.accept_sdk_license = True",
+                  "android.accept_sdk_license = True\n"
+                  "android.sdk_path = " + sdk
+              )
+
+          if "android.skip_update =" not in content:
+              content = content.replace(
+                  "android.sdk_path = " + sdk,
+                  "android.sdk_path = " + sdk +
+                  "\nandroid.skip_update = True"
+              )
+
+          path.write_text(content)
+          PY
+
       - name: Construir APK
-        run: buildozer android debug
+        run: |
+          buildozer android debug
 
       - name: Guardar APK
         uses: actions/upload-artifact@v4
