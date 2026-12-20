@@ -1,4 +1,4 @@
-
+```yaml
 name: Construir APK Android
 
 on:
@@ -24,23 +24,6 @@ jobs:
           distribution: temurin
           java-version: '17'
 
-      - name: Preparar Android SDK
-        uses: android-actions/setup-android@v3
-
-      - name: Instalar herramientas Android estables
-        run: |
-          sdkmanager --install \
-            "platform-tools" \
-            "platforms;android-35" \
-            "build-tools;35.0.0"
-
-          sdkmanager --licenses
-
-          echo "ANDROID_HOME=$ANDROID_HOME"
-          ls "$ANDROID_HOME/build-tools/35.0.0"
-
-          test -x "$ANDROID_HOME/build-tools/35.0.0/aidl"
-
       - name: Preparar dependencias Linux
         run: |
           sudo apt-get update
@@ -53,49 +36,16 @@ jobs:
             libtinfo5 cmake libffi-dev libssl-dev \
             gettext
 
-      - name: Configurar Buildozer
+      - name: Instalar Buildozer
         run: |
           python3 -m pip install --user --upgrade pip
           python3 -m pip install --user \
             buildozer cython==0.29.36
-
           echo "$HOME/.local/bin" >> "$GITHUB_PATH"
 
-      - name: Configurar ruta del SDK
+      - name: Configurar Android SDK
         run: |
-          python3 - <<'PY'
-          import os
-          from pathlib import Path
-
-          path = Path("buildozer.spec")
-          content = path.read_text()
-
-          sdk = os.environ["ANDROID_HOME"]
-
-          if "android.sdk_path =" in content:
-              import re
-              content = re.sub(
-                  r"^android\.sdk_path\s*=.*$",
-                  "android.sdk_path = " + sdk,
-                  content,
-                  flags=re.MULTILINE
-              )
-          else:
-              content = content.replace(
-                  "android.accept_sdk_license = True",
-                  "android.accept_sdk_license = True\n"
-                  "android.sdk_path = " + sdk
-              )
-
-          if "android.skip_update =" not in content:
-              content = content.replace(
-                  "android.sdk_path = " + sdk,
-                  "android.sdk_path = " + sdk +
-                  "\nandroid.skip_update = True"
-              )
-
-          path.write_text(content)
-          PY
+          mkdir -p "$HOME/.buildozer/android/platform"
 
       - name: Construir APK
         run: |
@@ -115,3 +65,4 @@ jobs:
         with:
           files: bin/*.apk
           generate_release_notes: true
+```
